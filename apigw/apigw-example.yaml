@@ -1,0 +1,28 @@
+apiVersion: apigatewayv2.services.k8s.aws/v1alpha1
+kind: API
+metadata:
+  name: apitest-private-nlb
+spec:
+  body: '{
+              "openapi": "3.0.1",
+              "info": {
+                "title": "ack-apigwv2-import-test-private-nlb",
+                "version": "v1"
+              },
+              "paths": {
+              "/$default": {
+                "x-amazon-apigateway-any-method" : {
+                "isDefaultRoute" : true,
+                "x-amazon-apigateway-integration" : {
+                "payloadFormatVersion" : "1.0",
+                "connectionId" : "r88235",
+                "type" : "http_proxy",
+                "httpMethod" : "GET",
+                "uri" : "arn:aws:elasticloadbalancing:us-east-1:043238825090:listener/net/a9be16d6a48a6421cab99d8a304610f2/ccc362bdabb42557/52783ed80afb02a0",
+               "connectionType" : "VPC_LINK"
+                  }
+                }
+              }
+              },
+              "components": {}
+        }'

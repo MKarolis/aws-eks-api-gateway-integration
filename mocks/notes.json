@@ -1,0 +1,22 @@
+[
+    {
+        "path": "note1.txt",
+        "content": "Initial claim submitted for review. Documentation appears complete. Awaiting adjuster assignment and field inspection. Estimated processing time: 5-7 business days."
+    },
+    {
+        "path": "note2.txt",
+        "content": "Claim approved after thorough review. All documentation verified and damage assessment completed. Settlement amount: $12,450. Payment processing initiated. Expected disbursement within 3-5 business days. This is the content of note 2."
+    },
+    {
+        "path": "note3.txt",
+        "content": "Additional documentation requested from claimant. Missing repair estimates and police report. Claim on hold pending receipt of required documents. Follow-up scheduled for next week."
+    },
+    {
+        "path": "note4.txt",
+        "content": "Claim denied due to policy exclusion. Damage occurred outside coverage period. Pre-existing condition identified during investigation. Claimant notified of appeal process and 30-day deadline."
+    },
+    {
+        "path": "note5.txt",
+        "content": "Under investigation. Potential fraud indicators detected. Referred to Special Investigation Unit (SIU). External adjuster assigned. Investigation timeline: 2-3 weeks."
+    }
+]
