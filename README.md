@@ -1,29 +1,37 @@
+# Demo AWS EKS deployment configuration
+The project is a sample demonstration of a simple AWS EKS deployment configuration:
+1) Build/Deployment pipelines with AWS CodePipeline
+2) EKS cluster with AWS API Gateway integration
+
+## Running app locally
+```
+cd src
+npm i
+npm start
+```
+
+## Running on AWS
+1. Setup infrastructure with terraform
+```
 cd iac/terraform
+
 terraform init
 terraform apply
 
 cd ../..
+```
+2. Create the EKS cluster
+```
 eksctl create cluster -f ./iac/eks/cluster-config.yaml
 aws eks update-kubeconfig --region us-east-1 --name claims-cluster
-
+```
+3. Load test data to cloud resources
+```
 ./load_claims_to_dynamodb.sh
 ./load_notes_to_s3.sh
-
-# CNA Claims Application Local
-cd src
-npm i
-npm start
-
-# Build and push
-docker build --platform linux/amd64 -t claims-service .
-export AWS_ID=$(aws sts get-caller-identity --query Account --output text)
-aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${AWS_ID}.dkr.ecr.us-east-1.amazonaws.com
-docker tag claims-service:latest ${AWS_ID}.dkr.ecr.us-east-1.amazonaws.com/claims-service:latest
-docker push ${AWS_ID}.dkr.ecr.us-east-1.amazonaws.com/claims-service:latest
-
-
-# App auth
-
+```
+4. Setup app service account
+```
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export EKS_CLUSTER_NAME=claims-cluster
 export AWS_REGION=us-east-1
@@ -40,23 +48,21 @@ eksctl create iamserviceaccount \
   --override-existing-serviceaccounts \
   --region $AWS_REGION \
   --approve
-
-# Deploy to k8s
-envsubst < ./k8s/claims-service.yaml | kubectl apply -f  -
-kubectl apply -f ./k8s/claims-lb.yaml
-
-# Deploy API Gateway
+```
+5. Push repository code to AWS CodeCommit repo
+```
+./push_to_codecommit.sh
+```
+6. Start build and deployment pipeline
+```
+aws codepipeline start-pipeline-execution --name claims-app-pipeline
+```
+7. Wait for the pipeline to succeed on AWS CodePipeline
+8. Deploy AWS Load Balancer Controller
+```
 export AGW_AWS_REGION=us-east-1
 export AGW_ACCOUNT_ID=$(aws sts get-caller-identity --query 'Account' --output text)
 export AGW_EKS_CLUSTER_NAME=claims-cluster
-
-<!-- Associate OIDC provider  -->
-<!-- eksctl utils associate-iam-oidc-provider \
-  --region $AGW_AWS_REGION \
-  --cluster $AGW_EKS_CLUSTER_NAME \
-  --approve -->
-
-  <!-- curl -S https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.14.1/docs/install/iam_policy.json -o ./iac/policy/alb-iam-policy.json -->
 
 aws iam create-policy --policy-name AWSLoadBalancerControllerIAMPolicy-ClaimApiGW --policy-document file://iac/policy/alb-iam-policy.json 2> /dev/null
 
@@ -85,37 +91,9 @@ helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
   --set vpcId=$AGW_VPC_ID\
   --set region=$AGW_AWS_REGION\
   --version 1.14.0
-
-
-
-
-  ## ACK controler
-<!-- cat > ./iac/policy/ack-trust-policy.json << 'EOF'
-{
-  "Version": "2012-10-17",		 	 	 
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": {
-        "Service": "capabilities.eks.amazonaws.com"
-      },
-      "Action": [
-        "sts:AssumeRole",
-        "sts:TagSession"
-      ]
-    }
-  ]
-}
-EOF -->
-
-<!-- aws iam create-role \
-  --role-name ACKCapabilityRole \
-  --assume-role-policy-document file://iac/policy/ack-trust-policy.json
-
-aws iam attach-role-policy \
-  --role-name ACKCapabilityRole \
-  --policy-arn arn:aws:iam::aws:policy/AdministratorAccess -->
-
+```
+9. Deploy ACK controller
+```
 aws iam create-policy \
   --policy-name ACKIAMPolicy \
   --policy-document file://iac/policy/ack-trust-policy.json
@@ -129,24 +107,21 @@ eksctl create iamserviceaccount \
   --region $AGW_AWS_REGION \
   --approve
 
-# Set variables
 export SERVICE=apigatewayv2
 export RELEASE_VERSION=$(curl -sL https://api.github.com/repos/aws-controllers-k8s/${SERVICE}-controller/releases/latest | jq -r '.tag_name | ltrimstr("v")')
 
 aws ecr-public get-login-password --region us-east-1 | \
   helm registry login --username AWS --password-stdin public.ecr.aws
 
-# Install the controller
 helm install -n kube-system \
   ack-$SERVICE-controller \
   oci://public.ecr.aws/aws-controllers-k8s/$SERVICE-chart \
   --version=$RELEASE_VERSION \
   --set serviceAccount.create=false \
   --set=aws.region=$AGW_AWS_REGION
-
-
-# gateway resources
-
+```
+10. Create API Gateway VPC Link
+```
 AGW_VPCLINK_SG=$(aws ec2 create-security-group \
   --description "SG for VPC Link" \
   --group-name SG_VPC_LINK \
@@ -175,8 +150,9 @@ spec:
           --region $AGW_AWS_REGION --output text)
 EOF
 kubectl apply -f vpclink.yaml
-
-
+```
+11. Deploy API Gateway API
+```
 cat > apigw-api.yaml<<EOF
 apiVersion: apigatewayv2.services.k8s.aws/v1alpha1
 kind: API
@@ -218,7 +194,9 @@ spec:
         }'
 EOF
 kubectl apply -f apigw-api.yaml
-
+```
+12. Deploy API stage
+```
 echo "
 apiVersion: apigatewayv2.services.k8s.aws/v1alpha1
 kind: Stage
@@ -229,11 +207,11 @@ spec:
   stageName: api
   autoDeploy: true
 " | kubectl apply -f -
-
-
+```
+13. Get address of newly deployed API
+```
 kubectl describe api apitest-private-nlb
+```
 
-
-# Push code to codecommit
-./push_to_codecommit.sh
-
+## Screenshots
+For screenshots of a working solution check out `screenshots.pdf`
