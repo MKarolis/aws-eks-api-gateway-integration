@@ -214,4 +214,4 @@ kubectl describe api apitest-private-nlb
 ```
 
 ## Screenshots
-For screenshots of a working solution check out `screenshots.pdf`
+For screenshots of a working solution check out file `screenshots.pdf`
