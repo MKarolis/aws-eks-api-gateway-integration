@@ -13,14 +13,14 @@ git config credential.helper '!aws codecommit credential-helper $@'
 git config credential.UseHttpPath true
 
 # Configure CodeCommit remote
-if git remote get-url origin-ccm 2>/dev/null; then
-    git remote set-url origin-ccm $REPO_URL
+if git remote get-url origin-ccm2 2>/dev/null; then
+    git remote set-url origin-ccm2 $REPO_URL
 else
-    git remote add origin-ccm $REPO_URL
+    git remote add origin-ccm2 $REPO_URL
 fi
 
 # Push to CodeCommit
 echo "Pushing to CodeCommit..."
-git push -u origin-ccm main
+git push -u origin-ccm2 main
 
 echo "Code successfully pushed to CodeCommit repository: $REPO_NAME"

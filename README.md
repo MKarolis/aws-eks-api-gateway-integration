@@ -1,4 +1,5 @@
 cd iac/terraform
+terraform init
 terraform apply
 
 cd ../..
@@ -231,3 +232,8 @@ spec:
 
 
 kubectl describe api apitest-private-nlb
+
+
+# Push code to codecommit
+./push_to_codecommit.sh
+
