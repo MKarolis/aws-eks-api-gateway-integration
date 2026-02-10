@@ -37,7 +37,10 @@ resource "aws_iam_role_policy" "codebuild_policy" {
           "ecr:CompleteLayerUpload",
           "ecr:PutImage",
           "eks:DescribeCluster",
-          "eks:ListClusters"
+          "eks:ListClusters",
+          "s3:GetObject",
+          "s3:GetObjectVersion",
+          "s3:PutObject"
         ]
         Resource = "*"
       }
@@ -82,6 +85,8 @@ resource "aws_iam_role_policy" "codepipeline_policy" {
           "codecommit:GetRepository",
           "codecommit:ListBranches",
           "codecommit:ListRepositories",
+          "codecommit:UploadArchive",
+          "codecommit:GetUploadArchiveStatus",
           "codebuild:BatchGetBuilds",
           "codebuild:StartBuild"
         ]
@@ -141,7 +146,7 @@ resource "aws_codebuild_project" "claims_app_build" {
 
   source {
     type = "CODEPIPELINE"
-    buildspec = "buildspec.yml"
+    buildspec = "pipelines/buildspec.yaml"
   }
 }
 
